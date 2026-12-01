@@ -1,5 +1,7 @@
 # When Absence Becomes Information
 
+![Information Absence](images/information_absence.png)
+
 Every programmer has encountered some version of the same problem.
 
 A value hasn't arrived yet.

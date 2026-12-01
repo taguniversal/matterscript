@@ -1,5 +1,7 @@
 # Completeness and Tokens
 
+![Token Completeness](images/token_completeness.png)
+
 Earlier we introduced the idea that MatterScript does not manipulate variables.
 
 It propagates **tokens**.
