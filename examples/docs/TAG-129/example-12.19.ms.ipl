@@ -1,5 +1,5 @@
 // linear: TAG-129 Imperative form of expression
-
+FULLADD129($X $Y $C)(SUM<> CARRY<>)
 
 FULLADD129[(X< >Y< >C< >) ($SUM $CARRY)
 NOT129($X)(OP1< >)

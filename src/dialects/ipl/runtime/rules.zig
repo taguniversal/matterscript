@@ -57,6 +57,16 @@ pub const RuleAction = union(enum) {
     };
 };
 
+/// For a select rule whose source list includes mutex groups, one
+/// entry per source group. The runtime's gate is "every group has
+/// exactly one valid member"; the key is built from the member
+/// names, not the member values. For select rules without mutex
+/// sources, `input_groups` is null and the existing `inputs`-based
+/// behavior applies.
+pub const InputGroup = struct {
+    members: []const []const u8,
+};
+
 pub const ExecutableRule = struct {
     inputs: []const []const u8, // all must be valid for this rule to fire
     dest: []const u8,
@@ -65,6 +75,12 @@ pub const ExecutableRule = struct {
     /// each entry's `caller` is a virtual wire that must be populated
     /// from the first valid member of `members` before the rule fires.
     arbitrations: []const Binding = &.{},
+    /// Non-null only for select rules built from mutex-group
+    /// sources. When set, the runtime uses group-gated resolution:
+    /// every group must have exactly one valid member; the select
+    /// key is built from those members' names. `inputs` is left
+    /// empty for these rules and is not consulted.
+    input_groups: ?[]const InputGroup = null,
 };
 
 /// A single symbol in a rule's pattern. In "S,U,W", each of the three
@@ -760,10 +776,23 @@ fn inlineInvocation(
                 .dest_bindings = try dupeBindings(allocator, cc.dest_bindings, true),
             } },
         };
+        var canonical_groups: ?[]const InputGroup = null;
+        if (r.input_groups) |groups| {
+            const mapped = try allocator.alloc(InputGroup, groups.len);
+            for (groups, 0..) |g, gi| {
+                const members = try allocator.alloc([]const u8, g.members.len);
+                for (g.members, 0..) |m, mi| {
+                    members[mi] = try sanitizer.translateMemberRef(allocator, m);
+                }
+                mapped[gi] = .{ .members = members };
+            }
+            canonical_groups = mapped;
+        }
         try callee_rules_list.append(allocator, .{
             .inputs = inputs,
             .dest = try sanitizer.translateMemberRef(allocator, r.dest),
             .action = action,
+            .input_groups = canonical_groups,
         });
     }
     const callee_rules = callee_rules_list.items;
@@ -833,6 +862,7 @@ fn inlineInvocation(
             .inputs = inputs,
             .dest = try mapName(allocator, prefix, bindings.items, r.dest),
             .action = action,
+            .input_groups = r.input_groups,
         });
     }
 }
@@ -849,6 +879,122 @@ pub fn buildRulesInNetwork(
     definitions: []const network.Definition,
 ) ![]const ExecutableRule {
     return buildRulesAtDepth(allocator, def, definitions, 0);
+}
+
+/// Builds select rules for a definition whose source list contains
+/// one or more mutex groups. One rule per destination, gated on
+/// every group having exactly one valid member. The select key is
+/// built from the names of the valid members (not their values),
+/// matching the contained-row names.fn appendSelectRulesMutex(
+fn appendSelectRulesMutex(
+    allocator: std.mem.Allocator,
+    rules: *std.ArrayListUnmanaged(ExecutableRule),
+    sources: []const network.Arg,
+    def: network.Definition,
+) !void {
+    std.debug.print("[asm] entering, {d} source args, {d} contained rows\n", .{
+        sources.len, def.contained.len,
+    });
+    // One InputGroup per source formal (scalar → single-member group).
+    var groups: std.ArrayListUnmanaged(InputGroup) = .empty;
+    for (sources) |src| {
+        switch (src.kind) {
+            .place => {
+                if (src.name.len == 0) continue;
+                const members = try allocator.alloc([]const u8, 1);
+                members[0] = src.name;
+                try groups.append(allocator, .{ .members = members });
+            },
+            .group => if (src.group) |g| {
+                if (g.kind != .mutex) return error.UnsupportedGroupKindInMutexSelect;
+                var members: std.ArrayListUnmanaged([]const u8) = .empty;
+                for (g.places) |p| {
+                    if (p.kind == .place and p.name.len > 0) {
+                        try members.append(allocator, p.name);
+                    }
+                }
+                try groups.append(allocator, .{ .members = try members.toOwnedSlice(allocator) });
+            },
+            else => {},
+        }
+    }
+    const groups_slice = try groups.toOwnedSlice(allocator);
+
+    var by_dest: std.StringHashMapUnmanaged(std.ArrayListUnmanaged(SelectEntry)) = .empty;
+    for (def.contained) |contained| {
+        if (contained.sources.len != 0 or contained.destinations.len != 0) continue;
+        for (contained.resolution) |stmt| {
+            if (stmt != .fill) continue;
+            const f = stmt.fill;
+            const expr = std.mem.trim(u8, f.expr, " \t\r\n");
+            const action: SelectAction = if (expr.len > 0 and expr[0] == '$')
+                .{ .copy_from = expr[1..] }
+            else
+                .{ .symbol = expr };
+
+            // Strip `$` from the row name so the key matches what
+            // allGroupsSingularValid produces at runtime (member
+            // names without markers).
+            const clean_key = try stripDollarMarkers(allocator, contained.name);
+
+            const gop = try by_dest.getOrPut(allocator, f.dest_name);
+            if (!gop.found_existing) gop.value_ptr.* = .empty;
+            try gop.value_ptr.append(allocator, .{ .key = clean_key, .action = action });
+        }
+    }
+    var it = by_dest.iterator();
+    while (it.next()) |entry| {
+        try rules.append(allocator, .{
+            .inputs = &.{},
+            .dest = entry.key_ptr.*,
+            .action = .{ .select = try entry.value_ptr.toOwnedSlice(allocator) },
+            .input_groups = groups_slice,
+        });
+    }
+    std.debug.print("[asm] built {d} rules, {d} groups\n", .{ rules.items.len, groups_slice.len });
+}
+
+fn stripDollarMarkers(allocator: std.mem.Allocator, name: []const u8) ![]const u8 {
+    if (std.mem.indexOfScalar(u8, name, '$') == null) return name;
+    var out: std.ArrayListUnmanaged(u8) = .empty;
+    for (name) |c| {
+        if (c != '$') try out.append(allocator, c);
+    }
+    return out.toOwnedSlice(allocator);
+}
+
+fn appendSelectRulesForSources(
+    allocator: std.mem.Allocator,
+    rules: *std.ArrayListUnmanaged(ExecutableRule),
+    sources: []const network.Arg,
+    def: network.Definition,
+) !void {
+    // Walk the source list. If any formal is a mutex group, build
+    // group-gated select rules. If all are scalar, fall back to the
+    // existing inputs-only path.
+    std.debug.print("[asrfs] def='{s}' sources={d} has_dollar={}\n", .{
+        def.name, sources.len, anyRowNameHasDollar(def),
+    });
+    var any_group = false;
+    for (sources) |src| {
+        if (src.kind == .group) {
+            if (src.group) |g| {
+                if (g.kind == .mutex) {
+                    any_group = true;
+                    break;
+                }
+            }
+        }
+    }
+    if (any_group) {
+        try appendSelectRulesMutex(allocator, rules, sources, def);
+    } else {
+        var source_names: std.ArrayListUnmanaged([]const u8) = .empty;
+        for (sources) |arg| {
+            if (arg.kind == .place) try source_names.append(allocator, arg.name);
+        }
+        try appendSelectRules(allocator, rules, source_names.items, def);
+    }
 }
 
 fn buildRulesAtDepth(
@@ -899,11 +1045,7 @@ fn buildRulesAtDepth(
         // by the case name. Distinct from the composed-header path only
         // in where the input place names come from: there, from the
         // $a$b() header; here, from def.sources directly.
-        var source_names: std.ArrayListUnmanaged([]const u8) = .empty;
-        for (def.sources) |arg| {
-            if (arg.kind == .place) try source_names.append(allocator, arg.name);
-        }
-        try appendSelectRules(allocator, &rules, source_names.items, def);
+        try appendSelectRulesForSources(allocator, &rules, def.sources, def);
     } else {
         // Fill-shaped children of def.contained (Z0[OUT<$Z0>],
         // RXN[WATER<w1>]) are a separate, one-input hop off whatever place
@@ -1020,7 +1162,7 @@ fn appendSelectRules(
     }
 }
 
-fn destinationSatisfied(env: *Environment, arg: network.Arg) bool {
+pub fn destinationSatisfied(env: *Environment, arg: network.Arg) bool {
     if (arg.kind == .group) {
         const g = arg.group orelse return false;
         return switch (g.kind) {
@@ -1076,6 +1218,40 @@ pub fn resolveArbitrations(env: *Environment, arbitrations: []const Binding) !vo
     }
 }
 
+/// Returns true if every group has exactly one valid member. Returns
+/// the member names via `out_names` (caller-allocated, same length
+/// as groups). Returns false if any group has zero or more than one
+/// valid member — the rule should not fire in that case.
+fn allGroupsSingularValid(
+    env: *Environment,
+    groups: []const InputGroup,
+    out_names: [][]const u8,
+) bool {
+    for (groups, 0..) |group, gi| {
+        for (group.members) |member| {
+            std.debug.print("[agsv] member='{s}' valid={}\n", .{ member, env.isValid(member) });
+        }
+        var valid_name: ?[]const u8 = null;
+        var valid_count: usize = 0;
+        for (group.members) |member| {
+            if (env.isValid(member)) {
+                valid_count += 1;
+                valid_name = member;
+            }
+        }
+        if (valid_count != 1) return false;
+        out_names[gi] = valid_name.?;
+    }
+    return true;
+}
+
+fn anyRowNameHasDollar(def: network.Definition) bool {
+    for (def.contained) |c| {
+        if (std.mem.indexOfScalar(u8, c.name, '$') != null) return true;
+    }
+    return false;
+}
+
 pub fn run(
     allocator: std.mem.Allocator,
     env: *Environment,
@@ -1087,11 +1263,26 @@ pub fn run(
         changed = false;
         for (rules) |rule| {
             if (rule.action != .consumable_call and env.isValid(rule.dest)) continue;
+
             if (rule.arbitrations.len > 0) {
                 try resolveArbitrations(env, rule.arbitrations);
-                changed = true;
             }
-            if (!env.allValid(rule.inputs)) continue;
+
+            // Gate: either ordinary all-valid, or mutex-group-singular-valid.
+            var group_key_names: ?[][]const u8 = null;
+            defer if (group_key_names) |g| allocator.free(g);
+
+            if (rule.input_groups) |groups| {
+                const names = try allocator.alloc([]const u8, groups.len);
+                if (!allGroupsSingularValid(env, groups, names)) {
+                    allocator.free(names);
+                    continue;
+                }
+                group_key_names = names;
+            } else {
+                if (!env.allValid(rule.inputs)) continue;
+            }
+
             std.debug.print("[rules.run] firing rule dest='{s}' inputs.len={d} action={s}\n", .{ rule.dest, rule.inputs.len, @tagName(rule.action) });
 
             switch (rule.action) {
@@ -1099,16 +1290,24 @@ pub fn run(
                 .copy_from => |src| try env.copyFrom(rule.dest, src),
                 .assert_symbol => |sym| try env.assertSymbol(rule.dest, sym),
                 .select => |entries| {
-                    const names = try allocator.alloc([]const u8, rule.inputs.len);
-                    defer allocator.free(names);
-                    for (rule.inputs, 0..) |input, i| {
-                        names[i] = switch (env.get(input)) {
-                            .valid => |v| env.symbols.items[v],
-                            .null_value => unreachable, // allValid() gated this rule
-                        };
-                    }
+                    std.debug.print("[select] rule dest='{s}' has_groups={} inputs.len={d}\n", .{
+                        rule.dest, rule.input_groups != null, rule.inputs.len,
+                    });
+                    const names: []const []const u8 = if (group_key_names) |g| g else blk: {
+                        const arr = try allocator.alloc([]const u8, rule.inputs.len);
+                        for (rule.inputs, 0..) |input, i| {
+                            arr[i] = switch (env.get(input)) {
+                                .valid => |v| env.symbols.items[v],
+                                .null_value => unreachable,
+                            };
+                        }
+                        break :blk arr;
+                    };
+                    defer if (group_key_names == null) allocator.free(names);
+
                     const key = try std.mem.join(allocator, ",", names);
                     defer allocator.free(key);
+
                     for (entries) |e| {
                         if (std.mem.eql(u8, e.key, key)) {
                             switch (e.action) {
@@ -1119,6 +1318,7 @@ pub fn run(
                         }
                     }
                 },
+
                 .consumable_call => |cc| {
                     var bag = bag_mod.Bag{ .allocator = allocator };
                     defer bag.deinit();

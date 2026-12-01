@@ -279,11 +279,26 @@ pub fn parseContainedSection(p: *core.Parser, expected_segments: usize) anyerror
         if (c == ']') break;
 
         if (c == '$') {
-            try tables.append(p.allocator, try parseOneConstantTable(p));
-            continue;
+            // Lookahead to distinguish constant table (`$a$b()`)
+            // from contained row starting with `$` (`$A0,$B0[...]`).
+            const save = p.pos;
+            _ = p.advance();
+            while (p.peek()) |ch| {
+                if (std.ascii.isAlphanumeric(ch) or ch == '_' or ch == '$') {
+                    _ = p.advance();
+                } else break;
+            }
+            p.skipWhitespaceAndComments();
+            const next = p.peek();
+            p.pos = save;
+            if (next == '(') {
+                try tables.append(p.allocator, try parseOneConstantTable(p));
+                continue;
+            }
+            // Otherwise fall through to the contained-row path below.
         }
 
-        if (std.ascii.isAlphanumeric(c) or c == '_') {
+        if (std.ascii.isAlphanumeric(c) or c == '_' or c == '$') {
             const save = p.pos;
             const names = groups.readCommaSeparatedName(p) catch {
                 p.pos = save;

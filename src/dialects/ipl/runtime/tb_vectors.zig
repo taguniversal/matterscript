@@ -499,7 +499,11 @@ pub fn runVectors(
         if (stream_map_failed) continue;
 
         std.debug.print("[runVectors] {s}: about to runRow for row '{s}'\n", .{ label, row.label });
-
+        for (dut_streams, 0..) |s, i| {
+            std.debug.print("[streams] dut_streams[{d}]: port='{s}' tokens.len={d}", .{ i, s.port, s.tokens.len });
+            if (s.tokens.len > 0) std.debug.print(" tokens[0]='{s}'", .{s.tokens[0]});
+            std.debug.print("\n", .{});
+        }
         const pres_raw = runRow(a, raw_def, net.definitions, dut_streams) catch |err| {
             try failures.append(a, try std.fmt.allocPrint(a, "line {d} ({s}): runtime error {s}", .{ row.line, row.label, @errorName(err) }));
             continue;

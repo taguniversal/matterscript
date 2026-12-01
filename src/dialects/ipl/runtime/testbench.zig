@@ -39,7 +39,6 @@ pub const ExecutableRule = rules_mod.ExecutableRule;
 /// lockstep means a loser that didn't win this wavefront isn't a
 /// candidate again — which is correct for one-row-per-wavefront test
 /// vectors where each row re-feeds the group from scratch.
-
 pub const PortStream = struct {
     port: []const u8,
     tokens: []const []const u8,
@@ -226,7 +225,23 @@ pub const Testbench = struct {
                     fed_this_wavefront[i] = true;
                     fed_any = true;
                 }
-                if (!fed_any) break :outer;
+                if (!fed_any) {
+                    // All inputs consumed. If any destination resolved, this is
+                    // a valid (partial) presentation; otherwise, it's a stall.
+                    var any_resolved = false;
+                    for (self.def.destinations) |d| {
+                        if (rules_mod.destinationSatisfied(&env, d)) {
+                            any_resolved = true;
+                            break;
+                        }
+                    }
+                    if (any_resolved) {
+                        var outputs: std.StringHashMapUnmanaged([]const u8) = .empty;
+                        try collectOutputs(self.allocator, &env, self.def.destinations, &outputs);
+                        try presentations.append(self.allocator, .{ .outputs = outputs });
+                    }
+                    break :outer;
+                }
                 report = try rules_mod.run(self.allocator, &env, self.def, self.rules);
             }
 
