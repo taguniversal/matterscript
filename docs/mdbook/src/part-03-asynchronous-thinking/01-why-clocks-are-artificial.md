@@ -1,4 +1,5 @@
 # Why Clocks Are Artificial
+![Artificial Clocks](images/artificial_clocks.png)
 
 We tend to think of time as one of the most fundamental things in computing.
 
