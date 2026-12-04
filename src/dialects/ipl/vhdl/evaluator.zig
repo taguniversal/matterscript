@@ -105,16 +105,6 @@ pub fn evalExpr(
         .integer => expr.int_val,
         .variable => variables.get(expr.name) orelse 0,
         .constant => constants.get(expr.name) orelse 0,
-        .binary => {
-            const l = try evalExpr(expr.left.?, variables, constants);
-            const r = try evalExpr(expr.right.?, variables, constants);
-            return switch (expr.op) {
-                .add => l + r,
-                .sub => l - r,
-                .mul => l * r,
-                .div => if (r == 0) 0 else @divTrunc(l, r),
-            };
-        },
         .call => {
             if (std.mem.eql(u8, expr.func, "clamp")) {
                 const val = try evalExpr(expr.args[0], variables, constants);

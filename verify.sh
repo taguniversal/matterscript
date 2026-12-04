@@ -18,3 +18,5 @@ rm -rf .verify_scratch
 {
     zig build test && zig build verify-examples $ZIG_FLAGS
 } 2>&1 | tee .analysis/out.txt
+
+tools/render.sh

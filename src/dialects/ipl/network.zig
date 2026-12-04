@@ -229,7 +229,6 @@ pub const ExprKind = enum {
     integer,
     variable, // $name — references a source place value
     constant, // name  — references a const decl
-    binary,
     call,
 };
 
@@ -357,3 +356,31 @@ pub const Network = struct {
     // this only captures the syntax.
     rules: []const NeighborhoodRule = &.{},
 };
+
+
+pub fn dumpAst(def: Definition) void {
+    std.debug.print("\n=== AST DUMP FOR: {s} ===\n", .{def.name});
+    std.debug.print("Sources ({d}):\n", .{def.sources.len});
+    for (def.sources, 0..) |s, i| {
+        std.debug.print("  [{d}] kind={s}, name='{s}', text='{s}'\n", .{ i, @tagName(s.kind), s.name, s.text });
+    }
+    std.debug.print("Destinations ({d}):\n", .{def.destinations.len});
+    for (def.destinations, 0..) |d, i| {
+        std.debug.print("  [{d}] kind={s}, name='{s}', text='{s}'\n", .{ i, @tagName(d.kind), d.name, d.text });
+    }
+    std.debug.print("Resolution ({d}):\n", .{def.resolution.len});
+    for (def.resolution, 0..) |stmt, i| {
+        std.debug.print("  [{d}] tag={s}\n", .{ i, @tagName(stmt) });
+        switch (stmt) {
+            .fill => |f| std.debug.print("      fill: dest='{s}', expr='{s}'\n", .{ f.dest_name, f.expr }),
+            .pure_value => |v| std.debug.print("      pure_value: '{s}'\n", .{v}),
+            .invoke => |inv| std.debug.print("      invoke: name='{s}', label='{s}'\n", .{ inv.name, inv.label orelse "none" }),
+            else => {},
+        }
+    }
+    std.debug.print("Contained ({d}):\n", .{def.contained.len});
+    for (def.contained, 0..) |c, i| {
+        std.debug.print("  [{d}] name='{s}', resolution.len={d}\n", .{ i, c.name, c.resolution.len });
+    }
+    std.debug.print("===============================\n", .{});
+}

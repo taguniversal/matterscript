@@ -15,9 +15,9 @@ const ipl_parser = matterscript.ipl_parser;
 const ipl_export_vhdl = matterscript.ipl_export_vhdl;
 const runtime_tb = matterscript.runtime.tb_vectors;
 const RuntimeOutcome = runtime_tb.Outcome;
-
+const network = matterscript.ipl_parser.network;
 const ExampleResult = enum { pass, fail, expected_fail, unexpected_pass };
-
+const artifact_layer = @import("artifact_layer.zig");
 const StatusEntry = struct {
     implementation_status: ?[]const u8,
     simulation_requested: bool,
@@ -120,6 +120,18 @@ pub fn main(init: std.process.Init) !void {
             });
             continue;
         };
+
+        for (net.definitions) |d| {
+            network.dumpAst(d);
+        }
+
+        // ── NEW LAYER: static AST artifacts (non-blocking) ───────────────────
+        artifact_layer.emitAll(arena, io, ex.tag, &net) catch |err| {
+            std.debug.print("[artifacts] {s}: {s}\n", .{ ex.tag, @errorName(err) });
+            // Intentionally does NOT touch `rows`. A failed artifact emit
+            // must not turn a passing example into a failing one.
+        };
+        // ─────────────────────────────────────────────────────────────────────
 
         const runtime_outcome = runtime_tb.runIfPresent(arena, io, ex.path, net);
 

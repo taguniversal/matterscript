@@ -3,6 +3,15 @@ const std = @import("std");
 const core = @import("core.zig");
 const network = @import("../network.zig");
 
+// Parses a `{ ... }` block of comma-separated neighborhood rules mapping a
+// bracketed input/neighborhood pattern to an output value token.
+//
+// Each entry has the form:
+//     [elem_0, elem_1, ...] : value
+// where each pattern element inside `[...]` is either a wildcard `*` or a
+// name token, and `value` is a name token following `:`. Trailing commas on
+// entries are optional, and whitespace/comments are skipped between tokens.
+
 pub fn parseNeighborhoodRulesBlock(p: *core.Parser) ![]const network.NeighborhoodRule {
     try p.expect('{');
     var rules: std.ArrayListUnmanaged(network.NeighborhoodRule) = .empty;

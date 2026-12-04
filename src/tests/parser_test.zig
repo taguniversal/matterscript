@@ -12,32 +12,6 @@ const core = parser.core;
 pub const network = matterscript.network;
 const expressions = matterscript.expressions;
 
-fn dumpAst(def: network.Definition) void {
-    std.debug.print("\n=== AST DUMP FOR: {s} ===\n", .{def.name});
-    std.debug.print("Sources ({d}):\n", .{def.sources.len});
-    for (def.sources, 0..) |s, i| {
-        std.debug.print("  [{d}] kind={s}, name='{s}', text='{s}'\n", .{ i, @tagName(s.kind), s.name, s.text });
-    }
-    std.debug.print("Destinations ({d}):\n", .{def.destinations.len});
-    for (def.destinations, 0..) |d, i| {
-        std.debug.print("  [{d}] kind={s}, name='{s}', text='{s}'\n", .{ i, @tagName(d.kind), d.name, d.text });
-    }
-    std.debug.print("Resolution ({d}):\n", .{def.resolution.len});
-    for (def.resolution, 0..) |stmt, i| {
-        std.debug.print("  [{d}] tag={s}\n", .{ i, @tagName(stmt) });
-        switch (stmt) {
-            .fill => |f| std.debug.print("      fill: dest='{s}', expr='{s}'\n", .{ f.dest_name, f.expr }),
-            .pure_value => |v| std.debug.print("      pure_value: '{s}'\n", .{v}),
-            .invoke => |inv| std.debug.print("      invoke: name='{s}', label='{s}'\n", .{ inv.name, inv.label orelse "none" }),
-            else => {},
-        }
-    }
-    std.debug.print("Contained ({d}):\n", .{def.contained.len});
-    for (def.contained, 0..) |c, i| {
-        std.debug.print("  [{d}] name='{s}', resolution.len={d}\n", .{ i, c.name, c.resolution.len });
-    }
-    std.debug.print("===============================\n", .{});
-}
 
 // Force-reference your submodules so Zig's test runner discovers them
 test "reference submodules for testing" {
@@ -1704,7 +1678,7 @@ test "TAG-151: bundling mutually exclusive paths into a single path" {
     try std.testing.expectEqual(@as(usize, 3), net.definitions.len);
 
     const def = for (net.definitions) |d| {
-        dumpAst(d);
+        network.dumpAst(d);
         if (std.ascii.eqlIgnoreCase(d.name, "OR151")) break d;
     } else return error.DefinitionNotFound;
 
@@ -1825,7 +1799,7 @@ test "TAG-163: set of definitions establishing correspondence name convention" {
     try std.testing.expectEqual(@as(usize, 5), net.definitions.len);
 
     for (net.definitions) |d| {
-        dumpAst(d);
+        network.dumpAst(d);
     }
 
     // ---- Verify TAG163_TOP definition shape ----
