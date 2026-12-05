@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9718b7e1.js";
+            window.path_to_searchindex_js = "../searchindex-d1750334.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8d050b5d.js"></script>
@@ -208,8 +208,36 @@ show in full, but rich enough to exercise every interesting part
 of the AST: nested definitions, bundled places, member access
 (<code>$A.0</code>…<code>$A.3</code>), a <code>@runtime</code> directive, and an entry invocation
 whose destinations outnumber its sources. Its diagram is at
-<code>images/TAG-211.svg</code>; its IPL source and Maude term are at
-<code>docs/generated/maude/TAG-211.md</code>.</p>
+<code>docs/generated/maude//TAG-211.svg</code>; its Maude term is at
+<code>.analysis/maude/TAG-211.maude</code>. The original IPL is at <code>examples/docs/TAG-211/example-12.18-bundling.ms.ipl</code></p>
+<pre><code>// Linear TAG-211 Example 12.18 Bundling digits into numbers
+
+4BITADD_TEST($A0 $A1 $A2 $A3 $B0 $B1 $B2 $B3 $CI)(SUM0&lt;&gt; SUM1&lt;&gt; SUM2&lt;&gt; SUM3&lt;&gt; CO&lt;&gt;)
+4BITADD_TEST[(A0&lt;&gt; A1&lt;&gt; A2&lt;&gt; A3&lt;&gt; B0&lt;&gt; B1&lt;&gt; B2&lt;&gt; B3&lt;&gt; CI&lt;&gt;)($SUM0 $SUM1 $SUM2 $SUM3 $CO)
+  4BITADD([$A0 $A1 $A2 $A3] [$B0 $B1 $B2 $B3] $CI)([SUM0&lt;&gt; SUM1&lt;&gt; SUM2&lt;&gt; SUM3&lt;&gt;] CO&lt;&gt;)
+  :
+]
+
+4BITADD([$A0 $A1 $A2 $A3] [$B0 $B1 $B2 $B3] $CI)([SUM0&lt;&gt; SUM1&lt;&gt; SUM2&lt;&gt; SUM3&lt;&gt;] CO&lt;&gt;)
+4BITADD[([A&lt;&gt; 0..3] [B&lt;&gt; 0..3] CI&lt;&gt;)([$SUM0 $SUM1 $SUM2 $SUM3] $CO)
+
+  FULLADD4BIT($A.0 $B.0 $CI)(SUM0&lt;&gt; C1&lt;&gt;)
+  FULLADD4BIT($A.1 $B.1 $C1)(SUM1&lt;&gt; C2&lt;&gt;)
+  FULLADD4BIT($A.2 $B.2 $C2)(SUM2&lt;&gt; C3&lt;&gt;)
+  FULLADD4BIT($A.3 $B.3 $C3)(SUM3&lt;&gt; CO&lt;&gt;)
+  :
+]
+
+FULLADD4BIT[(A&lt;&gt; B&lt;&gt; CI&lt;&gt;)($SUM $CO)
+  @runtime(consumable)
+  $A $B $CI :
+S,U,M[K,M] S,U,N[L,M] S,V,M[L,M] S,V,N[K,N]
+T,U,M[L,M] T,U,N[K,N] T,V,M[K,N] T,V,N[L,N]
+S,U,W[K,M] S,U,X[L,M] S,V,W[L,M] S,V,X[K,N]
+T,U,W[L,M] T,U,X[K,N] T,V,W[K,N] T,V,X[L,N]
+K[SUM&lt;K&gt;] L[SUM&lt;L&gt;] M[CO&lt;M&gt;] N[CO&lt;N&gt;]
+]
+</code></pre>
 <h2 id="the-maude-term"><a class="header" href="#the-maude-term">The Maude term</a></h2>
 <p>The <code>.maude</code> file declares a small vocabulary — sorts for arguments,
 statements, definitions, and the program as a whole; one operator
