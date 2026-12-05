@@ -1,5 +1,7 @@
 # Language Overview
 
+![Language Overview](images/language_overview.png)
+
 ## Understanding a MatterScript Definition
 
 If you've written software before, the first thing you'll notice about MatterScript is what isn't there.

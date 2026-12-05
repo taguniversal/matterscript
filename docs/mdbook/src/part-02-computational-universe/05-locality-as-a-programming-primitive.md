@@ -1,5 +1,7 @@
 # Locality as a Programming Primitive
 
+![Locality](images/locality.png)
+
 One of the deepest assumptions in modern software is that everything is, in principle, equally accessible.
 
 A variable stored in memory can be read from anywhere.
