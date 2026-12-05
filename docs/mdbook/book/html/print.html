@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-479ffdfd.js";
+            window.path_to_searchindex_js = "searchindex-9718b7e1.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-4ad1adba.js"></script>
+        <script src="toc-8d050b5d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -10858,6 +10858,191 @@ is still <code>-</code> — is the most direct way to find out whether a failure
 in the network itself or in VHDL emission/simulation, since the runtime
 stage checks the design’s behavior without going through either.</p>
 <hr><div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-reification-process"><a class="header" href="#the-reification-process">The Reification Process</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-08-compilers-and-code-generation/images/reification.png" alt="Reification"><span class="img-wrapper"><img src="part-08-compilers-and-code-generation/images/reification.png" alt="Reification"></span></label></p>
+<p>Between parsing and simulation, the verifier does one thing that is
+not strictly necessary for either: it <em>reifies</em> the parsed program.
+“Reify” here is the ordinary Latin sense — to make a thing
+concrete — applied to the abstract syntax tree. A tree that was an
+in-memory structure produced by the parser becomes, for every
+example, two formal artifacts on disk:</p>
+<ul>
+<li><code>.analysis/maude/TAG-XXX.maude</code> — the program as a Maude 3.x
+term, in a functional module that also carries the sort and
+operator vocabulary the term is built from.</li>
+<li><code>.analysis/maude/TAG-XXX.dot</code> — the same program as a Graphviz
+digraph, which <code>tools/render.sh</code> renders to <code>.svg</code> alongside it.</li>
+</ul>
+<p>Neither artifact is consulted by the simulator. A verifier run
+succeeds or fails on the same terms it did before this stage
+existed. The reification layer is, by design, <strong>non-blocking</strong>: if
+the artifact emitter errors out — a missing directory, a stray
+allocator fault — the pipeline logs the error and continues. A
+passing example must not become a failing one because a diagram
+could not be written.</p>
+<p>What the stage is <em>for</em> is the next chapter’s story, but the short
+version is: the artifacts make the program something a person, a
+tool, or an AI can <em>analyze</em> rather than merely <em>run</em>. The rest of
+this chapter is about what those artifacts actually are.</p>
+<p>The worked example throughout this chapter is <code>TAG-211</code>, a
+4-bit adder test from the Fant material. It is small enough to
+show in full, but rich enough to exercise every interesting part
+of the AST: nested definitions, bundled places, member access
+(<code>$A.0</code>…<code>$A.3</code>), a <code>@runtime</code> directive, and an entry invocation
+whose destinations outnumber its sources. Its diagram is at
+<code>images/TAG-211.svg</code>; its IPL source and Maude term are at
+<code>docs/generated/maude/TAG-211.md</code>.</p>
+<h2 id="the-maude-term"><a class="header" href="#the-maude-term">The Maude term</a></h2>
+<p>The <code>.maude</code> file declares a small vocabulary — sorts for arguments,
+statements, definitions, and the program as a whole; one operator
+per AST constructor — and then binds <code>program</code> to a <strong>ground term</strong>
+built from that vocabulary. For <code>TAG-211</code>, the shape of that term
+mirrors the nesting of the source:</p>
+<pre><code class="language-maude">eq program =
+  net([def('4BITADD_TEST',
+           [src_place('A0'), src_place('A1'), src_place('A2'), src_place('A3'),
+            src_place('B0'), src_place('B1'), src_place('B2'), src_place('B3'),
+            src_place('CI')],
+           [dst_place('SUM0'), dst_place('SUM1'), dst_place('SUM2'),
+            dst_place('SUM3'), dst_place('CO')],
+           [invoke('4BITADD',
+                   [group_bundle([... A0..A3 ...]),
+                    group_bundle([... B0..B3 ...]),
+                    src_place('CI')],
+                   [group_bundle([... SUM0..SUM3 ...]),
+                    src_place('CO')])],
+           []),
+       def('4BITADD',
+           [group_bundle([... A... ]),
+            group_bundle([... B... ]),
+            src_place('CI')],
+           [group_bundle([... SUM... ]),
+            dst_place('CO')],
+           [invoke('FULLADD4BIT', [A.0, B.0, CI], [SUM0, C1]),
+            invoke('FULLADD4BIT', [A.1, B.1, C1], [SUM1, C2]),
+            invoke('FULLADD4BIT', [A.2, B.2, C2], [SUM2, C3]),
+            invoke('FULLADD4BIT', [A.3, B.3, C3], [SUM3, CO])],
+           []),
+       ... def('FULLADD4BIT', ...) with 16 contained constant defs ... ],
+      [],
+      [invoke('4BITADD_TEST', [A0..A3, B0..B3, CI],
+              [SUM0..SUM3, CO]),
+       invoke('4BITADD', [group_bundle(...), ...], [...])]) .
+</code></pre>
+<p>Every constructor is a named operator, every field of every AST
+node is a subterm, and the ground term contains no variables. That
+is the property that matters for what comes next: a ground term can
+be reduced, searched, and modelChecked, and a rewrite rule that
+matches on its structure can transform it. A parse tree from the
+parser is not a term in a formal language; <code>program</code> is.</p>
+<p>The <code>TODO(semantics)</code> block at the bottom of each <code>.maude</code> file is
+where the semantics of the language will eventually live as Maude
+equations — the <code>fire</code>, <code>step</code>, and <code>run</code> relations that make the
+term executable rather than merely inspectable. For now the block
+is empty, and the <code>.maude</code> file is a syntactic encoding, not a
+behavioral spec. That distinction is honest, and it is also the
+reason the layer exists in this form: by separating the syntactic
+encoding from the semantic equations, we can grow the latter
+without disturbing the former.</p>
+<h2 id="the-graph"><a class="header" href="#the-graph">The graph</a></h2>
+<p>The <code>.dot</code> file is the same program drawn as a digraph. <code>net</code> is
+the root; every <code>def</code>, <code>invoke</code>, argument, statement, and
+expression is a node; parenthood in the AST becomes an edge.
+Contained definitions are dashed to distinguish them from the outer
+definition they live inside, and invocation entries are drawn as
+double octagons so they read differently from definitions at a
+glance. Bundled places appear as <code>group_bundle</code> nodes whose
+children are the bundled arguments, which is why the 4-bit adder’s
+bundles fan out into eight parallel <code>src</code>/<code>dst</code> boxes.</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-08-compilers-and-code-generation/images/TAG-211.svg" alt="svg"><span class="img-wrapper"><img src="part-08-compilers-and-code-generation/images/TAG-211.svg" alt="svg"></span></label></p>
+<p>The diagram tells you things the IPL source does not, at a glance.
+Reading the <code>TAG-211</code> graph top to bottom:</p>
+<ul>
+<li>The whole network has three top-level definitions:
+<code>4BITADD_TEST</code> (a thin wrapper), <code>4BITADD</code> (the four-stage
+carry chain), and <code>FULLADD4BIT</code> (the 1-bit adder it reuses).</li>
+<li><code>4BITADD_TEST</code> has one invocation statement — it delegates
+entirely to <code>4BITADD</code>, passing its own inputs through and
+returning <code>4BITADD</code>’s outputs. The edge from <code>4BITADD_TEST</code>
+to the <code>invoke 4BITADD</code> node, and from that node to the
+bundled destinations, is the wiring you would otherwise have
+to trace by hand through the bracket syntax.</li>
+<li><code>4BITADD</code> contains four <code>invoke FULLADD4BIT</code> statements
+stacked vertically, each feeding its carry output into the
+next stage’s <code>CI</code> source. That carry chain is the reason the
+diagram is tall: it is the program’s structure made visible.</li>
+<li><code>FULLADD4BIT</code> has sixteen contained definitions — the lookup
+table from the source, plus the four named constant
+definitions <code>K</code>, <code>L</code>, <code>M</code>, <code>N</code>. In the graph, these are the
+dashed sub-boxes hanging off <code>FULLADD4BIT</code>, each with a
+<code>fill</code> or <code>pure_value</code> child. The four named ones (<code>K</code>, <code>L</code>,
+<code>M</code>, <code>N</code>) are visually distinct because their children are
+<code>fill</code> statements rather than <code>pure_value</code> terms.</li>
+<li>At the bottom, two <code>entry invoke</code> nodes: one for
+<code>4BITADD_TEST</code> and one for <code>4BITADD</code>. Entries are the
+top-level invocations the network is meant to be driven
+through; drawing them as a separate shape from <code>def</code> is
+what lets you tell “here is what to call” from “here is what
+implements”.</li>
+</ul>
+<p>None of this is <em>new</em> information — it is all recoverable from the
+IPL source. The point of the graph is that it is recoverable
+<em>visually</em>, without holding the bracket nesting in your head. That
+is the same reason the Maude term is useful, in a different medium.</p>
+<p>The graph is a view, not a canonical form. It is lossy on purpose:
+literal text ends up in tooltips rather than labels, expression
+trees are compacted where the AST would otherwise fan out
+unreadably, and two structurally identical subterms are drawn as
+two nodes with no attempt to share them. The <code>.maude</code> term is the
+canonical artifact; the graph is what you show someone who wants to
+see the shape of the program without reading Maude.</p>
+<p>To regenerate a graph after editing or re-running the parser:</p>
+<pre><code class="language-sh">tools/render.sh              # all examples
+tools/render.sh TAG-211      # one example
+</code></pre>
+<p>The script renders every <code>.dot</code> to a sibling <code>.svg</code> and assembles
+the <code>docs/generated/maude/</code> catalog described below. Graphviz is
+required; the renderer uses the <code>svg</code> backend specifically, because
+<code>svg</code> output is available in every Graphviz build while <code>png</code> is
+not.</p>
+<h2 id="the-catalog"><a class="header" href="#the-catalog">The catalog</a></h2>
+<p><code>docs/generated/maude/</code> is a generated documentation tree, produced
+by the same <code>tools/render.sh</code> pass that renders the diagrams. It
+contains:</p>
+<ul>
+<li><code>index.md</code> — a link table, one row per example.</li>
+<li><code>TAG-XXX.md</code> — one page per example, each containing the IPL
+source, the <code>.maude</code> module, and the embedded SVG diagram.</li>
+<li><code>TAG-XXX.svg</code> — the rendered diagram, kept next to its page so
+the whole directory is self-contained.</li>
+</ul>
+<p>The catalog is deliberately regenerable and deliberately not
+hand-edited. It is what a reader consults when they want to see
+what a particular example looks like as a reified term; the prose
+in this chapter is what they consult when they want to know why the
+stage exists at all.</p>
+<h2 id="why-this-stage-is-called-reification"><a class="header" href="#why-this-stage-is-called-reification">Why this stage is called reification</a></h2>
+<p>The word is load-bearing. A parse tree is <em>internal</em> to the
+verifier — it exists to be walked by the simulator and then
+discarded. A Maude term is <em>external</em> to the verifier — it exists
+to be read, transformed, and reasoned about by tools that are not
+the verifier. Moving from the former to the latter is exactly what
+“reify” names: an abstraction that was implicit in a program’s
+structure becomes an explicit object in its own right.</p>
+<p>That move matters because it is what makes the artifacts editable.
+A Python program can be edited as text; the Python <em>interpreter’s
+semantics</em> cannot be, except by editing the interpreter. A Maude
+<code>program</code> term can be edited as a term, and — once the semantics
+block is populated — the equations that <em>interpret</em> the term can be
+edited too, in the same file, in the same language. That is a
+different working surface, and it is the one this stage is building
+toward.</p>
+<p>The Reification stage is, in that sense, not about the diagram and
+not about the Maude file. It is about the fact that both exist as
+first-class artifacts, capable of being inspected and eventually
+rewritten, while the simulator that consumes the parser’s output is
+unchanged.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="neighborhood-rules"><a class="header" href="#neighborhood-rules">Neighborhood Rules</a></h1>
 <p>Earlier in the book we introduced <strong>Transform Rules</strong> as one of the fundamental building blocks of MatterScript. A Transform Rule describes how one arrangement of tokens transforms into another. Small examples, such as Boolean logic gates, can be written by hand.</p>
 <pre><code class="language-matterscript">0,0[0]
