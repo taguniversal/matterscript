@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d1750334.js";
+            window.path_to_searchindex_js = "searchindex-10fb9404.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-8d050b5d.js"></script>
+        <script src="toc-dcf93907.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3383,7 +3383,58 @@ NOT[...]
 <p>The full adder shown here may appear very different from an equivalent implementation in C or Verilog, but conceptually it is doing something remarkably simple. It is describing a network of relationships. The compiler’s job is to transform that description into executable hardware while preserving those relationships exactly.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="files-and-projects"><a class="header" href="#files-and-projects">Files and Projects</a></h1>
-<p><em>Drafting in progress…</em></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-04-learning-matterscript/images/files.jpg" alt="Files"><span class="img-wrapper"><img src="part-04-learning-matterscript/images/files.jpg" alt="Files"></span></label></p>
+<h1 id="matterscript-project-format"><a class="header" href="#matterscript-project-format">MatterScript Project Format</a></h1>
+<p>A MatterScript project is a self-contained design and documentation unit built around <strong>Invocation Language (<code>.ipl</code>)</strong> network definitions, <strong>Markdown (<code>.md</code>)</strong> documentation, synchronized <strong>HTML + SVG</strong> visual artifacts, and a single-file <strong>Fossil (<code>.fossil</code>)</strong> repository. By keeping executable network models, architectural prose, and visual diagrams together in one portable container, a project can be authored in standard text editors, inspected in any browser, and archived or shared as a single file.</p>
+<hr>
+<h2 id="1-core-project-layers"><a class="header" href="#1-core-project-layers">1. Core Project Layers</a></h2>
+<ul>
+<li><strong>Invocation Language Sources (<code>.ipl</code>):</strong> The canonical source files defining networks, hierarchical sub-definitions, ports, and token propagation topology.</li>
+<li><strong>Markdown Narrative (<code>.md</code>):</strong> Human-readable specifications, design notes, and usage guides that reference <code>.ipl</code> files and named definitions rather than duplicating static code snippets.</li>
+<li><strong>Synchronized HTML + SVG Views (<code>.html</code>, <code>.svg</code>):</strong> Assembled project documentation and design views where each IPL definition is positioned directly beside its generated SVG topology diagram, preserving exact spatial layout and supporting interactive inspection.</li>
+<li><strong>Fossil Project Container (<code>.fossil</code>):</strong> A single SQLite-backed repository wrapping the entire project—<code>.ipl</code> sources, <code>.md</code> chapters, visual artifacts, revision history, wiki pages, and issue tickets—with built-in local web viewing via <code>fossil ui</code>.</li>
+</ul>
+<hr>
+<h2 id="2-how-ipl-markdown-and-htmlsvg-fit-together"><a class="header" href="#2-how-ipl-markdown-and-htmlsvg-fit-together">2. How IPL, Markdown, and HTML/SVG Fit Together</a></h2>
+<ol>
+<li><strong>Author Canonical Text Inputs:</strong> Developers write network designs in <code>.ipl</code> files and narrative documentation in <code>.md</code> files using lightweight anchors that point to specific <code>.ipl</code> files or definitions.</li>
+<li><strong>Generate Visual Artifacts:</strong> Project build tasks validate the <code>.ipl</code> networks and emit corresponding <code>.svg</code> diagrams tagged with element and source-line metadata.</li>
+<li><strong>Assemble Unified HTML Output:</strong> The project’s documentation build resolves the Markdown anchors and pairs each IPL block with its SVG diagram inside structured HTML containers, keeping prose, source code, and visual topology synchronized whenever the project changes.</li>
+</ol>
+<hr>
+<h2 id="3-suggested-matterscript-project-structure"><a class="header" href="#3-suggested-matterscript-project-structure">3. Suggested MatterScript Project Structure</a></h2>
+<pre><code class="language-text">my-matterscript-project/
+├── .fossil-settings/
+│   ├── ignore-glob                  # Excludes temporary build caches and scratch outputs
+│   └── crnl-glob                    # Prevents line-ending churn across operating systems
+├── src/                             # Canonical Invocation Language (.ipl) network definitions
+│   ├── top.ipl
+│   └── blocks/
+│       ├── fulladd.ipl
+│       └── router.ipl
+├── tests/                           # IPL testbench networks and input stimulus vectors
+│   └── fulladd_tb.ipl
+├── docs/                            # Project narrative, styling, and assembled HTML+SVG views
+│   ├── chapters/
+│   │   ├── 01_architecture.md
+│   │   └── 02_interfaces.md
+│   ├── assets/
+│   │   ├── project.css
+│   │   └── viewer.js
+│   └── out/                         # Assembled HTML + SVG project documentation
+│       └── index.html
+└── my-matterscript-project.fossil   # Single-file Fossil archive encapsulating the project
+
+</code></pre>
+<hr>
+<h2 id="4-operational-gotchas-and-best-practices"><a class="header" href="#4-operational-gotchas-and-best-practices">4. Operational Gotchas and Best Practices</a></h2>
+<ul>
+<li><strong>Prevent Append-Only <code>.fossil</code> Bloat:</strong> Fossil stores every committed file revision permanently inside its SQLite database without history rewriting (<code>rebase</code> or <code>amend</code>). Committing large regenerated HTML/SVG bundles on every minor edit will steadily grow the <code>.fossil</code> file. Keep <code>docs/out/</code> ignored during active drafting and commit compiled HTML/SVG snapshots only at tagged milestones or releases.</li>
+<li><strong>Never Hand-Edit Assembled HTML:</strong> Treat <code>docs/out/*.html</code> strictly as generated build output. Make all edits in <code>src/*.ipl</code> or <code>docs/chapters/*.md</code> and rebuild so manual changes are never overwritten.</li>
+<li><strong>Line Endings and File Locks Across Environments:</strong> When editing a project across Windows and WSL/Linux, store the <code>.fossil</code> database and working checkouts on the native Linux filesystem to avoid SQLite lock contention, and configure <code>.fossil-settings/crnl-glob</code> so <code>CRLF</code>/<code>LF</code> differences do not pollute diffs.</li>
+<li><strong>Escape Special Characters in Inline IPL and SVG Labels:</strong> IPL operators and signal names containing <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code>, or quotes must be XML/HTML-escaped when rendered into HTML code blocks or SVG <code>&lt;text&gt;</code> elements so browsers do not break layout or truncate diagrams.</li>
+<li><strong>Use Relative or Inlined Assets for Fossil Embedded Docs:</strong> When serving project documentation directly from Fossil (<code>/doc/trunk/docs/out/index.html</code>), avoid root-relative paths like <code>/assets/...</code>; inline CSS/JS into the generated HTML or use strict relative paths (<code>../assets/...</code>) so views render cleanly both offline and inside <code>fossil ui</code>.</li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="definitions-2"><a class="header" href="#definitions-2">Definitions</a></h1>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-04-learning-matterscript/images/definitions.jpg" alt="Definitions"><span class="img-wrapper"><img src="part-04-learning-matterscript/images/definitions.jpg" alt="Definitions"></span></label></p>
@@ -12266,6 +12317,104 @@ end entity OR180;
 <p><em>Drafting in progress…</em></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="verification"><a class="header" href="#verification">Verification</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="eda-integration-roadmap"><a class="header" href="#eda-integration-roadmap">EDA Integration Roadmap</a></h1>
+<h2 id="purpose--strategic-approach"><a class="header" href="#purpose--strategic-approach">Purpose &amp; Strategic Approach</a></h2>
+<p>While <strong>IPL</strong> (and its Zig-based compiler/runtime) is actively maturing its core semantics, visual SVG output, and HTML/VS Code interactive preview workflow, commercial and open-source Electronic Design Automation (EDA) integration should remain <strong>decoupled from the critical path</strong>.</p>
+<p>However, enterprise hardware and digital-circuit engineering teams rarely adopt standalone tools in isolation. When IPL is ready for production evaluation, teams will expect clean handoffs into existing simulation, synthesis, equivalence checking, and physical implementation pipelines (e.g., Synopsys, Cadence, Siemens EDA, and open-source flows like Yosys/Verilator).</p>
+<p><strong>Guiding Principle:</strong> Keep the core IPL parser, semantic analyzer, and internal representation (IR) self-contained, while structuring IR metadata so thin, deterministic EDA exporters can be layered on top later without architectural rewrites.</p>
+<hr>
+<h2 id="phase-1-foundational-ir-guardrails-current-priority"><a class="header" href="#phase-1-foundational-ir-guardrails-current-priority">Phase 1: Foundational IR Guardrails (Current Priority)</a></h2>
+<p>Before writing any EDA-specific exporters, enforce the following structural invariants inside the IPL compiler and IR:</p>
+<ol>
+<li><strong>Deterministic Hierarchical Naming</strong>
+<ul>
+<li>Ensure every module, block, instance, net, and register has a stable, predictable hierarchical path that survives incremental edits and recompilation.</li>
+<li>Unstable or auto-incremented names break downstream timing constraints (SDC), waveform viewers, and formal equivalence scripts.</li>
+</ul>
+</li>
+<li><strong>Explicit Bus &amp; Vector Bit-Ordering</strong>
+<ul>
+<li>Standardize bit-indexing conventions (e.g., MSB-to-LSB <code>[N-1:0]</code> vs. LSB-to-MSB <code>[0:N-1]</code>) across the IR and preserve bit-width metadata cleanly.</li>
+</ul>
+</li>
+<li><strong>Clear Clock, Reset &amp; Domain Boundaries</strong>
+<ul>
+<li>Represent clock signals, reset polarity/synchronicity, and domain crossings explicitly in the IR rather than treating them as generic control wires.</li>
+</ul>
+</li>
+<li><strong>Bidirectional Source Traceability (Spans &amp; IDs)</strong>
+<ul>
+<li>Maintain stable source spans and node IDs linking IPL text $\leftrightarrow$ IR nodes $\leftrightarrow$ SVG diagram elements. These same anchors will later map generated RTL lines, netlist instances, and waveform signals back to the original IPL source.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="phase-2-front-end-hdl--verification-handoff"><a class="header" href="#phase-2-front-end-hdl--verification-handoff">Phase 2: Front-End HDL &amp; Verification Handoff</a></h2>
+<p>Once core language semantics stabilize, prioritize <strong>behavioral and cycle-accurate verification</strong> so hardware engineers can inspect and simulate IPL designs using familiar tools:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: left">Target Domain</th><th style="text-align: left">Standard Formats</th><th style="text-align: left">Integration Role</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: left"><strong>RTL / HDL Export</strong></td><td style="text-align: left"><strong>SystemVerilog</strong> (<code>.sv</code>), <strong>Verilog</strong> (<code>.v</code>), <strong>VHDL</strong> (<code>.vhd</code>)</td><td style="text-align: left">Primary interchange format for RTL synthesis, linting, and third-party simulation. Generated HDL should remain human-readable with comments/attributes referencing IPL source IDs.</td></tr>
+<tr><td style="text-align: left"><strong>Waveform &amp; Trace Output</strong></td><td style="text-align: left"><strong>VCD</strong> (Value Change Dump), <strong>FSDB</strong></td><td style="text-align: left">Enables engineers to debug signal transitions over time in tools like GTKWave, Verdi, or ModelSim/Questa.</td></tr>
+<tr><td style="text-align: left"><strong>Testbench &amp; Assertions</strong></td><td style="text-align: left">SystemVerilog Assertions (<strong>SVA</strong>)</td><td style="text-align: left">Allows IPL behavioral invariants and test vectors to carry over into standard verification environments.</td></tr>
+</tbody>
+</table>
+</div>
+<hr>
+<h2 id="phase-3-synthesis-constraints--ip-packaging"><a class="header" href="#phase-3-synthesis-constraints--ip-packaging">Phase 3: Synthesis, Constraints &amp; IP Packaging</a></h2>
+<p>To move designs from functional simulation into FPGA or ASIC synthesis flows, support structural metadata and constraint handoffs:</p>
+<ul>
+<li><strong>Timing &amp; Clock Constraints — SDC (Synopsys Design Constraints):</strong>
+<ul>
+<li>Export clock definitions, I/O delays, false paths, and multicycle exceptions derived from IPL timing/spatial semantics.</li>
+</ul>
+</li>
+<li><strong>Power Intent — UPF / CPF:</strong>
+<ul>
+<li>Support power-domain boundaries, isolation, and retention rules when targeting low-power ASIC flows.</li>
+</ul>
+</li>
+<li><strong>Subsystem &amp; SoC Packaging — IP-XACT (IEEE 1685):</strong>
+<ul>
+<li>Generate XML metadata describing bus interfaces, register maps, and port definitions so IPL-generated blocks can be dropped cleanly into larger SoC assembly tools.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="phase-4-netlists--physical--layout-boundaries"><a class="header" href="#phase-4-netlists--physical--layout-boundaries">Phase 4: Netlists &amp; Physical / Layout Boundaries</a></h2>
+<p>For downstream FPGA place-and-route or ASIC physical implementation, define clean adapter boundaries without embedding PDK/vendor specifics into the core compiler:</p>
+<ul>
+<li><strong>Structural Netlists:</strong>
+<ul>
+<li><strong>Structural Verilog</strong> and <strong>EDIF</strong> (<code>.edf</code>) for FPGA toolchains (e.g., Vivado, Quartus, Radiant).</li>
+<li><strong>SPICE / CDL</strong> for transistor/circuit-level simulation and Layout Versus Schematic (LVS) checks.</li>
+</ul>
+</li>
+<li><strong>Cell Timing &amp; Physical Exchange (Reference Awareness):</strong>
+<ul>
+<li><strong>Liberty</strong> (<code>.lib</code>) for standard-cell timing/power characterization.</li>
+<li><strong>LEF / DEF</strong> for physical floorplanning, pin placement, and routing handoffs.</li>
+</ul>
+</li>
+<li><strong>Mask &amp; Sign-Off Boundaries:</strong>
+<ul>
+<li><strong>GDSII</strong> (<code>.gds</code>) and <strong>OASIS</strong> sit strictly downstream of physical place-and-route tools; IPL only needs to preserve clean hierarchy and naming so sign-off reports remain traceable.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="verification--sign-off-readiness-checklist"><a class="header" href="#verification--sign-off-readiness-checklist">Verification &amp; Sign-Off Readiness Checklist</a></h2>
+<p>When engaging enterprise EDA teams, ensure the exporter layer supports:</p>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Logical Equivalence Checking (LEC):</strong> Generated RTL/netlists can be formally verified against reference models.</li>
+<li><input disabled="" type="checkbox"> <strong>Clock Domain Crossing (CDC) Analysis:</strong> Asynchronous boundaries are explicitly isolated and annotatable.</li>
+<li><input disabled="" type="checkbox"> <strong>Static Timing Analysis (STA):</strong> Generated hierarchy and net names map 1:1 to emitted SDC constraint files.</li>
+<li><input disabled="" type="checkbox"> <strong>Zero Core Coupling:</strong> Removing or disabling an EDA exporter requires zero changes to the IPL parser, type checker, or SVG/HTML preview pipeline.</li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="verification-runtime"><a class="header" href="#verification-runtime">Verification Runtime</a></h1>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-09-runtimes/images/verification.png" alt="Verification"><span class="img-wrapper"><img src="part-09-runtimes/images/verification.png" alt="Verification"></span></label></p>

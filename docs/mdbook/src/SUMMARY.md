@@ -98,6 +98,7 @@
 - [C & POSIX Code Generation](part-08-compilers-and-code-generation/08-c-posix-code-generation.md)
 - [POSIX Runtimes](part-08-compilers-and-code-generation/09-nuttx-rtos-embedded.md)
 - [Verification](part-08-compilers-and-code-generation/10-verification.md)
+- [EDA Integration](part-08-compilers-and-code-generation/11-eda-integration-roadmap.md)
 
 # Part IX: Runtimes & Hardware Targets
 - [Verification & Co-Simulation](part-09-runtimes/00-verification.md)
