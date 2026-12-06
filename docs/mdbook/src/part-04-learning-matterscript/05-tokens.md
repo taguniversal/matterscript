@@ -1,5 +1,7 @@
 # Tokens
 
+![Tokens](images/tokens.png)
+
 In recent years, the word **token** has become part of every programmer's vocabulary.
 
 Large language models consume streams of tokens representing words, punctuation, and fragments of language. Those tokens move through billions of parameters, gradually transforming into new tokens that become the model's response.

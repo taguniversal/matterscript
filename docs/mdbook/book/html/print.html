@@ -3386,6 +3386,7 @@ NOT[...]
 <p><em>Drafting in progress…</em></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="definitions-2"><a class="header" href="#definitions-2">Definitions</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-04-learning-matterscript/images/definitions.jpg" alt="Definitions"><span class="img-wrapper"><img src="part-04-learning-matterscript/images/definitions.jpg" alt="Definitions"></span></label></p>
 <p>If invocations are the doorways through which information enters and leaves a computation, <strong>definitions</strong> are the computations themselves.</p>
 <p>Every definition describes a self-contained network of relationships. It receives information through its input boundary, transforms that information by connecting together other definitions, and presents the completed result through its output boundary.</p>
 <p>A definition always begins with a name.</p>
@@ -3468,6 +3469,7 @@ OR($OP4 $OP3)(FIRSTSUM&lt;&gt;)
 <p><em>Drafting in progress…</em></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="places-1"><a class="header" href="#places-1">Places</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-04-learning-matterscript/images/places.png" alt="Places"><span class="img-wrapper"><img src="part-04-learning-matterscript/images/places.png" alt="Places"></span></label></p>
 <p>Every programming language has a fundamental unit of expression.</p>
 <p>In C, it is the variable.</p>
 <p>In Lisp, it is the list.</p>
@@ -3596,6 +3598,7 @@ OR($FIRSTSUM $ENABLE)(...)
 <p><em>Drafting in progress…</em></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="tokens"><a class="header" href="#tokens">Tokens</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-04-learning-matterscript/images/tokens.png" alt="Tokens"><span class="img-wrapper"><img src="part-04-learning-matterscript/images/tokens.png" alt="Tokens"></span></label></p>
 <p>In recent years, the word <strong>token</strong> has become part of every programmer’s vocabulary.</p>
 <p>Large language models consume streams of tokens representing words, punctuation, and fragments of language. Those tokens move through billions of parameters, gradually transforming into new tokens that become the model’s response.</p>
 <p>MatterScript uses the same word, but in a much broader sense.</p>
@@ -3689,6 +3692,7 @@ AND($SUM $ENABLE)(RESULT&lt;&gt;)
 <p><em>Drafting in progress…</em></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="field-of-resolution"><a class="header" href="#field-of-resolution">Field of Resolution</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-04-learning-matterscript/images/field_of_resolution.png" alt="Field of Resolution"><span class="img-wrapper"><img src="part-04-learning-matterscript/images/field_of_resolution.png" alt="Field of Resolution"></span></label></p>
 <p>At the heart of every definition is a <strong>field of resolution</strong>.</p>
 <p>This is where computation happens.</p>
 <p>Not by executing instructions one after another, but by allowing tokens to propagate through a bounded network of relationships until every possible consequence has been expressed.</p>
@@ -10894,7 +10898,7 @@ of the AST: nested definitions, bundled places, member access
 whose destinations outnumber its sources. Its diagram is at
 <code>docs/generated/maude//TAG-211.svg</code>; its Maude term is at
 <code>.analysis/maude/TAG-211.maude</code>. The original IPL is at <code>examples/docs/TAG-211/example-12.18-bundling.ms.ipl</code></p>
-<pre><code>// Linear TAG-211 Example 12.18 Bundling digits into numbers
+<pre><code class="language-matterscript">// Linear TAG-211 Example 12.18 Bundling digits into numbers
 
 4BITADD_TEST($A0 $A1 $A2 $A3 $B0 $B1 $B2 $B3 $CI)(SUM0&lt;&gt; SUM1&lt;&gt; SUM2&lt;&gt; SUM3&lt;&gt; CO&lt;&gt;)
 4BITADD_TEST[(A0&lt;&gt; A1&lt;&gt; A2&lt;&gt; A3&lt;&gt; B0&lt;&gt; B1&lt;&gt; B2&lt;&gt; B3&lt;&gt; CI&lt;&gt;)($SUM0 $SUM1 $SUM2 $SUM3 $CO)

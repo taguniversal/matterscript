@@ -887,35 +887,53 @@ A place in the NULL state has no token. A place in the DATA state holds a token.
 
 #### Definitions
 
-A definition is a named network fragment with a set of destination places (inputs), source places (outputs), a resolution area, and an optional constant table:
+A definition is a named network fragment with a set of source places (inputs), destination places (outputs), a resolution area, and an optional constant table:
 
 ```
-name[($dest1 $dest2 ...)(source1<> source2<> ...)
+name[(src1<> src2<> ...)($dest1 $dest2 ...)
   resolution area
 |
   constant definitions
 ]
+
 ```
 
-The destination list declares what tokens the definition expects from the outer context. The source list declares what tokens it will produce. The resolution area describes how tokens flow from destinations to sources through the network. The constant table defines lookup tables used in the resolution area.
+* **Source list:** Declares the tokens the definition expects from the outer context.
+* **Destination list:** Declares the tokens the definition will produce.
+* **Resolution area:** Describes how tokens flow through the network.
+* **Constant table:** Defines lookup tables used in the resolution area.
 
-Definitions are *flat* — they do not nest. All definitions live at the top level of a network and reference each other by name. This is not a limitation but a reflection of the underlying model: the network is a graph of places and connections, not a tree of scopes.
+Definitions are *flat*—they do not nest. All definitions live at the top level of a network and reference each other by name, reflecting that the underlying model is a graph of places and connections rather than a tree of scopes.
 
 #### Invocations
 
 An invocation applies a definition to actual tokens:
 
 ```
-name((arg1 arg2 ...)(output1<> output2<> ...))
+name(($dest1 $dest2 ...)(src1<> src2<> ...))
+
 ```
 
-The argument list provides the actual token values or place references that will be bound to the definition's destination places in order. The output list declares source places in the outer context that will receive the definition's outputs by name correspondence.
+Invocations bind to their matching definitions by **name correspondence**, while data flows across the boundary by **position correspondence**. Because connection is strictly positional, place names on either side of the boundary do not need to match (and are unrelated even if they happen to be identical).
 
-Name correspondence is the scoping mechanism of the IL. When a definition fills `result<$c>` and the invocation declares `(x<>)`, the value flows from `result` inside the definition to `x` in the outer context. Inside the definition it is `$result`. Outside it is `$x`. The names differ but the token is the same.
+For example, consider this invocation and its corresponding definition:
 
+```
+foo(($dest1 $dest2)(src1<>)(src2<>))
+
+foo[(srcA<> srcB<>)($out1)($out2)
+  out1<$srcA>
+  out2<$srcB>
+  :
+]
+
+```
+
+1. **Inputs:** Tokens from the outer context enter the invocation's destination list (`$dest1`, `$dest2`) and emerge inside the definition through its corresponding source list (`srcA<>`, `srcB<>`).
+2. **Outputs:** After processing, tokens flow to the definition's destination list (`$out1`, `$out2`) and cross the boundary into the invocation's source list (`src1<>`, `src2<>`), returning to the outer context.
 #### Name Composition and Constant Tables
 
-The IL's most distinctive feature is name composition. Destination place values can be concatenated to form a lookup key:
+IPL's most distinctive feature is name composition. Destination place values can be concatenated to form a lookup key:
 
 ```
 $a$b()

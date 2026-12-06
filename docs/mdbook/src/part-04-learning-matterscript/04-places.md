@@ -1,5 +1,7 @@
 # Places
 
+![Places](images/places.png)
+
 Every programming language has a fundamental unit of expression.
 
 In C, it is the variable.

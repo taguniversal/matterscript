@@ -1,5 +1,7 @@
 # Definitions
 
+![Definitions](images/definitions.jpg)
+
 If invocations are the doorways through which information enters and leaves a computation, **definitions** are the computations themselves.
 
 Every definition describes a self-contained network of relationships. It receives information through its input boundary, transforms that information by connecting together other definitions, and presents the completed result through its output boundary.

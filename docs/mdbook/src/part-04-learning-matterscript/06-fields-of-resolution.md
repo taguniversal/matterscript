@@ -1,5 +1,7 @@
 # Field of Resolution
 
+![Field of Resolution](images/field_of_resolution.png)
+
 At the heart of every definition is a **field of resolution**.
 
 This is where computation happens.
