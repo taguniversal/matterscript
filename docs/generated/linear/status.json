@@ -427,7 +427,7 @@
   "TAG-149": {
     "implementation_status": "Implemented",
     "simulation_requested": true,
-    "workflow_state": "Done"
+    "workflow_state": "In Progress"
   },
   "TAG-148": {
     "implementation_status": "Implemented",
@@ -451,7 +451,7 @@
   },
   "TAG-142": {
     "implementation_status": "Implemented",
-    "simulation_requested": false,
+    "simulation_requested": true,
     "workflow_state": "In Progress"
   },
   "TAG-141": {

@@ -10,7 +10,7 @@
 | TAG-136 | example-12.45.ms.ipl | Implemented | ok | ok 14/14 | ok | - | ✅ PASS |
 | TAG-137 | example-12.41.ms.ipl | Implemented | ok | ok 4/4 | ok | - | ✅ PASS |
 | TAG-138 | example-12.40.ms.ipl | Implemented | FAIL | - | - | - | ❌ FAIL |
-| TAG-142 | example-12.3.ms.ipl | Implemented | ok | ok 4/4 | ok | - | ✅ PASS |
+| TAG-142 | example-12.3.ms.ipl | Implemented | ok | ok 4/4 | ok | ok | ✅ PASS |
 | TAG-143 | example-12.2.ms.ipl | Implemented | ok | ok 4/4 | ok | - | ✅ PASS |
 | TAG-147 | example-12.13.ms.ipl | Implemented | ok | - | ok | - | ✅ PASS |
 | TAG-148 | example-12.11.ms.ipl | Implemented | ok | ok 8/8 | ok | ok | ✅ PASS |

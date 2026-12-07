@@ -440,10 +440,32 @@ fn runGhdlSimulation(allocator: std.mem.Allocator, io: std.Io, workdir: []const 
     // they'll race on the produced binary. For the current single-threaded for loop this is fine, but if
     // you ever parallelize verify-examples, you'll want to also cd into the per-example scratch dir for
     // the -e/-r steps, or pass -o <workdir>/<entity> explicitly. Not needed today.
-
+    
     // 5. Execute simulation
+    //
+    // Also dump a waveform alongside the run. GHW is GHDL's native
+    // format — smaller than VCD, directly readable by GTKWave, and
+    // it captures the state right up to a stall, which is exactly
+    // what's useful when a test fails at runtime. Open with:
+    //   gtkwave <wave_path>
+    const wave_path = std.fmt.allocPrint(
+        allocator,
+        "{s}/{s}.vcd",
+        .{ workdir, entity_name },
+    ) catch return .{ .ok = false, .err_msg = "oom building wave path" };
+    defer allocator.free(wave_path);
+    const wave_arg = std.fmt.allocPrint(
+        allocator,
+        "--vcd={s}",
+        .{wave_path},
+    ) catch return .{ .ok = false, .err_msg = "oom building wave arg" };
+    defer allocator.free(wave_arg);
+
     const run_result = std.process.run(allocator, io, .{
-        .argv = &.{ "ghdl", "-r", "--std=08", workdir_arg, entity_name, "--stop-time=10sec" },
+        .argv = &.{
+            "ghdl",      "-r",                "--std=08", workdir_arg,
+            entity_name,  "--assert-level=failure", "--stop-time=10sec", wave_arg,
+        },
     }) catch |err| {
         const msg = std.fmt.allocPrint(allocator, "failed to spawn ghdl for execution: {s}", .{@errorName(err)}) catch return .{ .ok = false, .err_msg = "spawn error" };
         return .{ .ok = false, .err_msg = msg };
@@ -451,6 +473,9 @@ fn runGhdlSimulation(allocator: std.mem.Allocator, io: std.Io, workdir: []const 
     defer allocator.free(run_result.stdout);
     defer allocator.free(run_result.stderr);
 
+    std.debug.print("  [{s}] ghdl -r stdout:\n{s}\n", .{ tb_path, run_result.stdout });
+    std.debug.print("  [{s}] ghdl -r stderr:\n{s}\n", .{ tb_path, run_result.stderr });
+    
     const ok = switch (run_result.term) {
         .exited => |code| code == 0,
         else => false,
@@ -458,9 +483,13 @@ fn runGhdlSimulation(allocator: std.mem.Allocator, io: std.Io, workdir: []const 
 
     if (!ok) {
         const msg = std.fmt.allocPrint(allocator, "simulation execution failed:\n{s}{s}", .{ run_result.stdout, run_result.stderr }) catch return .{ .ok = false, .err_msg = "execution failed" };
+        // Point at the waveform even on failure — that's where the
+        // diagnostic value is.
+        std.debug.print("  [{s}] waveform written to: {s}\n", .{ tb_path, wave_path });
         return .{ .ok = false, .err_msg = msg };
     }
 
+    std.debug.print("  [{s}] waveform written to: {s}\n", .{ tb_path, wave_path });
     return .{ .ok = true, .err_msg = null };
 }
 
