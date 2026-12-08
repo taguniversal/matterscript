@@ -32,3 +32,6 @@ work-obj08.cf
 # analysis scratch (grepai output, refactor notes, temp files)
 .analysis/
 out.txt
+
+# Fossil projects in tree for automation but have their remotes elsewhere
+projects/ 

@@ -87,6 +87,7 @@
 - [Abstract Syntax Trees](part-08-compilers-and-code-generation/02-abstract-syntax-trees.md)
 - [Runtime Execution Models](part-08-compilers-and-code-generation/02.1-runtime-execution-models.md)
 - [Verification Process](part-08-compilers-and-code-generation/02.2-verification-process.md)
+- [What the Compiler Guarantees](part-08-compilers-and-code-generation/02.3-what-the-compiler-guarantees.md) 
 - [Reification Process](part-08-compilers-and-code-generation/02.3-reification-process.md)
 - [Neighborhood Rules](part-08-compilers-and-code-generation/03-neighborhood-rules.md)
 - [Placement Algorithms](part-08-compilers-and-code-generation/04-placement-algorithms.md)

@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-10fb9404.js";
+            window.path_to_searchindex_js = "searchindex-8b8d7864.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-dcf93907.js"></script>
+        <script src="toc-c3ec4fec.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3385,55 +3385,103 @@ NOT[...]
 <h1 id="files-and-projects"><a class="header" href="#files-and-projects">Files and Projects</a></h1>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-04-learning-matterscript/images/files.jpg" alt="Files"><span class="img-wrapper"><img src="part-04-learning-matterscript/images/files.jpg" alt="Files"></span></label></p>
 <h1 id="matterscript-project-format"><a class="header" href="#matterscript-project-format">MatterScript Project Format</a></h1>
-<p>A MatterScript project is a self-contained design and documentation unit built around <strong>Invocation Language (<code>.ipl</code>)</strong> network definitions, <strong>Markdown (<code>.md</code>)</strong> documentation, synchronized <strong>HTML + SVG</strong> visual artifacts, and a single-file <strong>Fossil (<code>.fossil</code>)</strong> repository. By keeping executable network models, architectural prose, and visual diagrams together in one portable container, a project can be authored in standard text editors, inspected in any browser, and archived or shared as a single file.</p>
+<p>A MatterScript <strong>project</strong> is a self-contained design and deliverable unit built around <strong>Invocation Language (<code>.ipl</code>)</strong> network definitions, generated <strong>VHDL</strong>, a testbench vector file, optional generated <strong>HTML + SVG</strong> views, and a single-file <strong>Fossil (<code>.fossil</code>)</strong> repository. By keeping the executable network model, the generated hardware description, the testbench, and the visual diagram together in one portable container, a single example can be authored in a standard text editor, simulated against its testbench, flashed to real hardware, and archived or shared as one file.</p>
+<p>The unit of a project is <strong>one example, one tag, one fossil file.</strong></p>
 <hr>
 <h2 id="1-core-project-layers"><a class="header" href="#1-core-project-layers">1. Core Project Layers</a></h2>
+<p>For a tag <code>TAG-XXX</code>, the project contains:</p>
 <ul>
-<li><strong>Invocation Language Sources (<code>.ipl</code>):</strong> The canonical source files defining networks, hierarchical sub-definitions, ports, and token propagation topology.</li>
-<li><strong>Markdown Narrative (<code>.md</code>):</strong> Human-readable specifications, design notes, and usage guides that reference <code>.ipl</code> files and named definitions rather than duplicating static code snippets.</li>
-<li><strong>Synchronized HTML + SVG Views (<code>.html</code>, <code>.svg</code>):</strong> Assembled project documentation and design views where each IPL definition is positioned directly beside its generated SVG topology diagram, preserving exact spatial layout and supporting interactive inspection.</li>
-<li><strong>Fossil Project Container (<code>.fossil</code>):</strong> A single SQLite-backed repository wrapping the entire project—<code>.ipl</code> sources, <code>.md</code> chapters, visual artifacts, revision history, wiki pages, and issue tickets—with built-in local web viewing via <code>fossil ui</code>.</li>
+<li><strong>Invocation Language source (<code>TAG-XXX.ms.ipl</code> or <code>example-NN.ms.ipl</code>):</strong> the canonical network definition, including any sub-definitions.</li>
+<li><strong>Testbench vector (<code>TAG-XXX.tb.vec</code> or <code>example-NN.tb.vec</code>):</strong> the input/output rows the simulation and the runtime are both checked against.</li>
+<li><strong>Generated VHDL (<code>example-NN.ms.ipl.vhd</code>, <code>example-NN.tb.vhd</code>):</strong> the emitted design unit and its testbench, produced by the compiler.</li>
+<li><strong>Generated HTML + SVG (<code>example-NN.html</code>, <code>example-NN.svg</code>):</strong> an assembled view of the IPL source beside a rendered topology diagram, produced by the compiler.</li>
+<li><strong>Project scripts (<code>scripts/</code>):</strong> the small, project-specific scripts that regenerate the VHDL, run the simulation, or flash the design — distinct from the compiler itself.</li>
+<li><strong>Provenance (<code>PROVENANCE.md</code>):</strong> the compiler commit and tool versions that produced the checked-in artifacts.</li>
+<li><strong>Fossil archive (<code>TAG-XXX.fossil</code>):</strong> the SQLite-backed repository holding the tag’s history and its deliverable files.</li>
 </ul>
+<p>There is no single “book fossil” holding every tag. Cross-tag browsing is done by iterating the archive directory.</p>
 <hr>
-<h2 id="2-how-ipl-markdown-and-htmlsvg-fit-together"><a class="header" href="#2-how-ipl-markdown-and-htmlsvg-fit-together">2. How IPL, Markdown, and HTML/SVG Fit Together</a></h2>
+<h2 id="2-how-sources-artifacts-and-views-fit-together"><a class="header" href="#2-how-sources-artifacts-and-views-fit-together">2. How Sources, Artifacts, and Views Fit Together</a></h2>
 <ol>
-<li><strong>Author Canonical Text Inputs:</strong> Developers write network designs in <code>.ipl</code> files and narrative documentation in <code>.md</code> files using lightweight anchors that point to specific <code>.ipl</code> files or definitions.</li>
-<li><strong>Generate Visual Artifacts:</strong> Project build tasks validate the <code>.ipl</code> networks and emit corresponding <code>.svg</code> diagrams tagged with element and source-line metadata.</li>
-<li><strong>Assemble Unified HTML Output:</strong> The project’s documentation build resolves the Markdown anchors and pairs each IPL block with its SVG diagram inside structured HTML containers, keeping prose, source code, and visual topology synchronized whenever the project changes.</li>
+<li><strong>Author canonical text inputs.</strong> The developer writes the <code>.ipl</code> source and the <code>.tb.vec</code> vector file.</li>
+<li><strong>Generate artifacts.</strong> The compiler validates the IPL, emits VHDL, emits SVG topology, and simulates the testbench against the vectors.</li>
+<li><strong>Assemble the HTML view.</strong> A small project script reads the <code>.ipl</code>, the <code>.vhd</code>, and the <code>.svg</code> and produces a single <code>.html</code> showing all three side by side.</li>
+<li><strong>Archive the deliverables.</strong> The source, the VHDL, the HTML/SVG, and the scripts are committed to <code>TAG-XXX.fossil</code> at milestone points.</li>
 </ol>
+<p>The artifacts are <strong>derived</strong> from the source. They are committed at milestones so that the archive is a complete deliverable — a user can flash or simulate the tag without having the compiler — but they are never edited by hand.</p>
 <hr>
-<h2 id="3-suggested-matterscript-project-structure"><a class="header" href="#3-suggested-matterscript-project-structure">3. Suggested MatterScript Project Structure</a></h2>
-<pre><code class="language-text">my-matterscript-project/
-├── .fossil-settings/
-│   ├── ignore-glob                  # Excludes temporary build caches and scratch outputs
-│   └── crnl-glob                    # Prevents line-ending churn across operating systems
-├── src/                             # Canonical Invocation Language (.ipl) network definitions
-│   ├── top.ipl
-│   └── blocks/
-│       ├── fulladd.ipl
-│       └── router.ipl
-├── tests/                           # IPL testbench networks and input stimulus vectors
-│   └── fulladd_tb.ipl
-├── docs/                            # Project narrative, styling, and assembled HTML+SVG views
-│   ├── chapters/
-│   │   ├── 01_architecture.md
-│   │   └── 02_interfaces.md
-│   ├── assets/
-│   │   ├── project.css
-│   │   └── viewer.js
-│   └── out/                         # Assembled HTML + SVG project documentation
-│       └── index.html
-└── my-matterscript-project.fossil   # Single-file Fossil archive encapsulating the project
-
+<h2 id="3-layout"><a class="header" href="#3-layout">3. Layout</a></h2>
+<p>Two distinct directories are involved, and they play different roles:</p>
+<p><strong>Source directory</strong> (inside the parent git repo):</p>
+<pre><code>MATTERSCRIPT_ROOT/
+└── examples/docs/
+    └── TAG-XXX/
+        ├── example-NN.ms.ipl
+        ├── example-NN.tb.vec
+        └── (generated artifacts, gitignored)
+</code></pre>
+<p><strong>Archive directory</strong> (gitignored from the parent repo, backed up separately):</p>
+<pre><code>MATTERSCRIPT_ROOT/
+└── projects/
+    └── TAG-XXX.fossil
+</code></pre>
+<p>The tag string <code>TAG-XXX</code> is the join key: it names the Linear issue, the source directory, and the archive file. Every artifact is addressable by tag.</p>
+<p>Inside a <code>TAG-XXX.fossil</code> checkout, the structure is:</p>
+<pre><code>TAG-XXX.fossil  (checked out)
+├── README.md                 # what this project is, how to use it
+├── example-NN.ms.ipl         # source of truth
+├── example-NN.tb.vec         # test vectors
+├── vhdl/
+│   ├── example-NN.vhd        # generated design
+│   └── example-NN_tb.vhd     # generated testbench
+├── docs/
+│   ├── example-NN.html       # assembled view
+│   └── example-NN.svg        # topology diagram
+├── scripts/
+│   ├── regenerate.sh         # rebuild artifacts (requires compiler)
+│   ├── simulate.sh           # run GHDL against the checked-in VHDL
+│   └── flash.sh              # flash to a specific board (project-specific)
+└── PROVENANCE.md             # compiler commit, tool versions
 </code></pre>
 <hr>
-<h2 id="4-operational-gotchas-and-best-practices"><a class="header" href="#4-operational-gotchas-and-best-practices">4. Operational Gotchas and Best Practices</a></h2>
+<h2 id="4-the-archive-as-a-deliverable"><a class="header" href="#4-the-archive-as-a-deliverable">4. The Archive as a Deliverable</a></h2>
+<p>A <code>TAG-XXX.fossil</code> archive serves two audiences:</p>
+<p><strong>Developers</strong> who modify the IPL. They check out the compiler (tier 1), edit the <code>.ipl</code>, and run <code>scripts/regenerate.sh</code> (tier 2), which invokes the compiler to rebuild the VHDL and the HTML/SVG. The archive is checked out, the compiler is on <code>$PATH</code>, the artifacts are regenerated, and the change is committed back to the archive.</p>
+<p><strong>Users</strong> who consume the artifacts. They run <code>scripts/flash.sh</code> or <code>scripts/simulate.sh</code> (tier 3), which invoke external tools — synthesis, GHDL, the programmer — against the VHDL that is already checked into the archive. They never need the compiler. They may never see the <code>.ipl</code> file.</p>
+<p>Both audiences use the same archive. The difference is which scripts they run and which tools they install.</p>
+<p>This is why per-tag archives make sense. A tier-3 user who wants to build a specific board cares about that board’s tag, not the whole book, and certainly not the compiler. They fork or clone <code>TAG-XXX.fossil</code>, edit <code>scripts/flash.sh</code> for their board, and the design files stay untouched. Their fork is independent; their modifications never reach the source.</p>
+<p><strong>PROVENANCE.md</strong> records what produced the checked-in artifacts:</p>
+<pre><code>IPL source:       example-12.3.ms.ipl
+Generated VHDL:   vhdl/example-12.3.vhd
+Generated by:     matterscript commit abc1234 (2026-12-07)
+Test status:      4/4 passed (example-12.3.tb.vec)
+GHDL version:     4.1.0
+</code></pre>
+<p>That’s the minimum needed to regenerate the artifacts deterministically later. The compiler binary is not vendored into the archive; the commit hash identifies which version of the compiler repo to check out.</p>
+<hr>
+<h2 id="5-operational-gotchas-and-best-practices"><a class="header" href="#5-operational-gotchas-and-best-practices">5. Operational Gotchas and Best Practices</a></h2>
 <ul>
-<li><strong>Prevent Append-Only <code>.fossil</code> Bloat:</strong> Fossil stores every committed file revision permanently inside its SQLite database without history rewriting (<code>rebase</code> or <code>amend</code>). Committing large regenerated HTML/SVG bundles on every minor edit will steadily grow the <code>.fossil</code> file. Keep <code>docs/out/</code> ignored during active drafting and commit compiled HTML/SVG snapshots only at tagged milestones or releases.</li>
-<li><strong>Never Hand-Edit Assembled HTML:</strong> Treat <code>docs/out/*.html</code> strictly as generated build output. Make all edits in <code>src/*.ipl</code> or <code>docs/chapters/*.md</code> and rebuild so manual changes are never overwritten.</li>
-<li><strong>Line Endings and File Locks Across Environments:</strong> When editing a project across Windows and WSL/Linux, store the <code>.fossil</code> database and working checkouts on the native Linux filesystem to avoid SQLite lock contention, and configure <code>.fossil-settings/crnl-glob</code> so <code>CRLF</code>/<code>LF</code> differences do not pollute diffs.</li>
-<li><strong>Escape Special Characters in Inline IPL and SVG Labels:</strong> IPL operators and signal names containing <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code>, or quotes must be XML/HTML-escaped when rendered into HTML code blocks or SVG <code>&lt;text&gt;</code> elements so browsers do not break layout or truncate diagrams.</li>
-<li><strong>Use Relative or Inlined Assets for Fossil Embedded Docs:</strong> When serving project documentation directly from Fossil (<code>/doc/trunk/docs/out/index.html</code>), avoid root-relative paths like <code>/assets/...</code>; inline CSS/JS into the generated HTML or use strict relative paths (<code>../assets/...</code>) so views render cleanly both offline and inside <code>fossil ui</code>.</li>
+<li>
+<p><strong>Commit artifacts at milestones, not every build.</strong> Fossil is append-only — every committed revision is stored permanently in the SQLite database. A tag under active development will regenerate its VHDL and HTML dozens of times per day; committing each regeneration bloats the archive without adding anything a reader wants. Commit source continuously, commit generated artifacts when the tag is done.</p>
+</li>
+<li>
+<p><strong>Never hand-edit generated files.</strong> <code>vhdl/*.vhd</code>, <code>docs/*.html</code>, and <code>docs/*.svg</code> are outputs. All edits go in the <code>.ipl</code> and <code>.tb.vec</code>, followed by a regenerate. If the output is wrong, fix the source or fix the compiler, not the artifact.</p>
+</li>
+<li>
+<p><strong>Fossil files live in <code>MATTERSCRIPT_ROOT/projects/</code>, outside the source tree.</strong> The parent git repo tracks sources only. The <code>.fossil</code> files are backed up by whatever mechanism the developer already uses for backups (Dropbox, rclone, Time Machine, an external drive). There is no fossil server; a single developer with a single main machine doesn’t need one, and Dropbox (or equivalent) provides the offsite copy.</p>
+</li>
+<li>
+<p><strong>Line endings.</strong> Configure <code>.fossil-settings/crnl-glob</code> inside each archive to list <code>*.ipl</code>, <code>*.vec</code>, <code>*.vhd</code>, <code>*.md</code>, so CRLF/LF differences across Windows and WSL/Linux don’t pollute diffs.</p>
+</li>
+<li>
+<p><strong>Escape special characters in IPL and SVG labels.</strong> IPL syntax uses <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code> (the port and direction markers). Any rendering to HTML or SVG must XML-escape them. The common failure is <code>&lt;text&gt;A&lt;&gt;&lt;/text&gt;</code> in an SVG label producing malformed markup; escape to <code>A&amp;lt;&amp;gt;</code> before writing.</p>
+</li>
+<li>
+<p><strong>Use relative or inlined assets for embedded docs.</strong> When the assembled HTML is served from <code>fossil ui</code> at <code>/doc/trunk/docs/example-NN.html</code>, root-relative paths (<code>/assets/...</code>) won’t resolve. Inline CSS and JS into the HTML, or use paths relative to the HTML file’s location.</p>
+</li>
+<li>
+<p><strong>Regeneration requires the compiler; flashing does not.</strong> The <code>scripts/regenerate.sh</code> script should check for the compiler on <code>$PATH</code> and fail with a clear message if it’s missing. The <code>scripts/flash.sh</code> and <code>scripts/simulate.sh</code> scripts should not depend on the compiler at all — they operate on the checked-in VHDL. That’s what keeps the archive useful to tier-3 users who don’t have the compiler installed.</p>
+</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="definitions-2"><a class="header" href="#definitions-2">Definitions</a></h1>
@@ -10915,6 +10963,77 @@ is still <code>-</code> — is the most direct way to find out whether a failure
 in the network itself or in VHDL emission/simulation, since the runtime
 stage checks the design’s behavior without going through either.</p>
 <hr><div style="break-before: page; page-break-before: always;"></div>
+<h1 id="what-the-compiler-guarantees"><a href="#what-the-compiler-guarantees" class="header">What the Compiler Guarantees</a></h1>
+<h2 id="what-this-compiler-guarantees"><a class="header" href="#what-this-compiler-guarantees">What This Compiler Guarantees</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-08-compilers-and-code-generation/images/guarantees.png" alt="Guarantees"><span class="img-wrapper"><img src="part-08-compilers-and-code-generation/images/guarantees.png" alt="Guarantees"></span></label></p>
+<p>MatterScript is a compiler from a formal language (IPL) to an
+executable artifact (VHDL). This section states what the compiler
+guarantees about that translation, and what it does not — because
+the boundary matters whether the IPL was written by a human or
+generated by a machine.</p>
+<h3 id="the-guarantee"><a class="header" href="#the-guarantee">The guarantee</a></h3>
+<p>Given an IPL source file, the pipeline guarantees:</p>
+<ul>
+<li><strong>Syntactic well-formedness</strong>: the source parses to an AST.</li>
+<li><strong>Structural invariants</strong>: the AST passes the validator
+(direction markers, no consumable leaf containing an
+invocation, arity consistency, and so on). A source that
+violates an invariant fails at validation with a
+source-position diagnostic, not a downstream error.</li>
+<li><strong>Deterministic semantics</strong>: the AST defines exactly one
+execution. If the runtime passes the test vectors and the
+emitted VHDL passes GHDL, the behavior is fully determined by
+the source. There is no hidden state, no undefined behavior,
+no dependence on toolchain version beyond what the version
+reports.</li>
+<li><strong>No silent divergence between runtime and emission</strong>: if the
+Zig runtime passes a test row and the emitted VHDL fails the
+same row under GHDL, that is a compiler bug, not a semantic
+ambiguity. The two are intended to agree.</li>
+</ul>
+<p>In short: the pipeline can tell you what a given IPL program
+<em>means</em> and whether it <em>computes the expected values</em> for a
+given testbench.</p>
+<h3 id="the-non-guarantee"><a class="header" href="#the-non-guarantee">The non-guarantee</a></h3>
+<p>The pipeline does not guarantee:</p>
+<ul>
+<li><strong>That the program computes the right thing.</strong> The test
+vectors define “right”; the compiler does not know what they
+should be. A self-consistent program that adds instead of
+subtracts passes every check the compiler can make.</li>
+<li><strong>That the program was produced with the right intent.</strong> If a
+human or a language model wrote IPL, the compiler verifies
+the artifact, not the intent behind it.</li>
+<li><strong>That the emitted VHDL matches the runtime on inputs outside
+the test corpus.</strong> Simulation is sample-based. Properties the
+test vectors don’t exercise are unverified, regardless of how
+many vectors pass.</li>
+</ul>
+<p>The trust boundary is the IPL source and the test vectors. Both
+are human artifacts. The compiler’s job is to make them
+mechanically checkable, not to replace them.</p>
+<h3 id="why-this-boundary-matters"><a class="header" href="#why-this-boundary-matters">Why this boundary matters</a></h3>
+<p>The distinction is the same one a spreadsheet makes. A
+spreadsheet engine does not know whether <code>revenue - costs</code> is
+the formula you meant; it knows that <em>if</em> that is the formula,
+the values are consistent. When a formula is wrong, the engine
+reports the <em>symptom</em> (<code>#REF!</code>, <code>#DIV/0!</code>, <code>#VALUE!</code>) at the
+cell, but it cannot report “this formula does not compute
+profit.”</p>
+<p>MatterScript operates the same way. It catches the IPL
+equivalent of <code>#REF!</code>: a source that names a wire that isn’t
+there, an invocation with the wrong arity, an argument marker
+in the wrong position, a rule that references a name nothing
+produces. When the source is wrong about <em>what to compute</em>, the
+test vectors are the only thing that can catch it — and they
+have to be written by someone who knows the answer.</p>
+<p>This is the reason the compiler is a useful layer between a
+source of IPL and a hardware consequence. A language model (or
+a human, or a generator) can be wrong; the compiler flags the
+wrongness it can detect and passes the rest through to the test
+suite. The pipeline’s safety is the sum of what the compiler
+checks and what the test vectors specify — not more, not less.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-reification-process"><a class="header" href="#the-reification-process">The Reification Process</a></h1>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="part-08-compilers-and-code-generation/images/reification.png" alt="Reification"><span class="img-wrapper"><img src="part-08-compilers-and-code-generation/images/reification.png" alt="Reification"></span></label></p>
 <p>Between parsing and simulation, the verifier does one thing that is
