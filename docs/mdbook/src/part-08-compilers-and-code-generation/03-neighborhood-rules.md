@@ -1,5 +1,7 @@
 # Neighborhood Rules
 
+![Neighborhood Rules](images/neighborhood.png)
+
 Earlier in the book we introduced **Transform Rules** as one of the fundamental building blocks of MatterScript. A Transform Rule describes how one arrangement of tokens transforms into another. Small examples, such as Boolean logic gates, can be written by hand.
 
 ```matterscript

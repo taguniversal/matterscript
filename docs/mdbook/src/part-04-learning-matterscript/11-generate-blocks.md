@@ -1,5 +1,7 @@
 # Generate Blocks
 
+![Generate Blocks](images/generate.png)
+
 One of MatterScript's goals is to make large computational networks as easy to describe as small ones.
 
 That creates an obvious challenge.

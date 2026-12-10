@@ -13,14 +13,14 @@
 <g id="node1" class="node">
 <title>n0</title>
 <polygon fill="none" stroke="black" points="54,-36 0,-36 0,0 54,0 54,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="27" y="-15" font-family="monospace" font-size="10.00">net</text>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-15" font-family="Courier,monospace" font-size="10.00">net</text>
 </g>
 <!-- n1 -->
 <g id="node2" class="node">
 <title>n1</title>
 <polygon fill="none" stroke="black" stroke-dasharray="5,2" points="144,-36 90,-36 90,0 144,0 144,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="117" y="-21" font-family="monospace" font-size="10.00">def</text>
-<text xml:space="preserve" text-anchor="middle" x="117" y="-9" font-family="monospace" font-size="10.00">ca100</text>
+<text xml:space="preserve" text-anchor="middle" x="117" y="-21" font-family="Courier,monospace" font-size="10.00">def</text>
+<text xml:space="preserve" text-anchor="middle" x="117" y="-9" font-family="Courier,monospace" font-size="10.00">ca100</text>
 </g>
 <!-- n0&#45;&gt;n1 -->
 <g id="edge1" class="edge">

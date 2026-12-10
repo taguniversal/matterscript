@@ -34,7 +34,7 @@ pub fn emit(
     };
     try w.print("digraph \"{s}\" {{\n", .{tag});
     try w.writeAll("  rankdir=LR;\n");
-    try w.writeAll("  node [shape=box, fontname=\"monospace\", fontsize=10];\n");
+    try w.writeAll("  node [shape=box, fontname=\"Courier\", fontsize=10];\n");
 
     var st = Emitter{
         .scratch = scratch,
